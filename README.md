@@ -129,7 +129,8 @@ neo4j-metal-music-recommender/
 │   └── export_figures.py     # gera as imagens a partir do banco
 └── assets/
     ├── schema.png            # modelo do grafo
-    └── subgrafo_usuario1.png # resultado real da Q4
+    ├── subgrafo_usuario1.png # resultado real da Q4
+    └── grafo_completo.png    # os 253 nós em clusters
 ```
 
 ---
@@ -172,8 +173,9 @@ As imagens de `assets/` saem direto do banco, sem print de tela:
 
 ```bash
 python3 scripts/export_figures.py                 # escreve os .svg
-rsvg-convert -o assets/subgrafo_usuario1.png assets/subgrafo_usuario1.svg
-rsvg-convert -o assets/schema.png assets/schema.svg
+for f in schema subgrafo_usuario1 grafo_completo; do
+  rsvg-convert -o "assets/$f.png" "assets/$f.svg"
+done
 ```
 
 O script só usa a biblioteca padrão do Python (`urllib`) — não precisa instalar nada.
@@ -292,6 +294,39 @@ RETURN p LIMIT 40;
 A imagem acima **não é mockup**: é o resultado real dessa consulta, extraído do banco e
 renderizado por `scripts/export_figures.py`. Cada coluna é um salto da travessia, e as
 linhas mostram por quais caminhos o grafo chegou em cada gênero.
+
+---
+
+## 🔭 Como ver o grafo inteiro
+
+No Neo4j Browser (<http://localhost:7474>):
+
+```cypher
+// 1. o esquema: só o modelo, sem dados
+CALL db.schema.visualization();
+
+// 2. tudo de uma vez — 253 nós
+MATCH (n) RETURN n;
+
+// 3. com as relações (é o que desenha as linhas)
+MATCH p = ()-->() RETURN p LIMIT 300;
+
+// 4. um pedaço por vez, que é o que rende imagem legível
+MATCH p = (:Artista)-[:PERTENCE_A]->(:Genero) RETURN p;
+```
+
+Com 253 nós e 346 arestas, o `MATCH (n) RETURN n` vira um novelo: o Browser não faz
+layout por cluster, então tudo se empilha no centro. Para ler de verdade, filtre por
+label ou use o **Neo4j Bloom** / **Neo4j Explore** (na Aura), que agrupam por categoria.
+
+A figura abaixo é o grafo inteiro com layout em clusters por label — cada nó tem o
+tamanho proporcional ao seu grau:
+
+![Grafo completo: 253 nós e 346 arestas, agrupados por label](assets/grafo_completo.png)
+
+Dá para ler a estrutura do dataset só de olhar: **Metalcore** e **Post-Hardcore** são os
+gêneros com mais bandas (nós maiores), e o cluster de Artista é o mais denso porque cada
+banda se liga a álbuns e a gêneros ao mesmo tempo.
 
 ---
 

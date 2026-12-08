@@ -248,11 +248,114 @@ def figura_subgrafo(usuario_id=1):
     return "\n".join(partes)
 
 
+def figura_grafo_completo():
+    """Grafo inteiro em clusters por label, com nós dimensionados pelo grau."""
+    import math
+
+    nos = cypher("""
+        MATCH (n)
+        RETURN id(n) AS id, labels(n)[0] AS tipo,
+               coalesce(n.nome, n.titulo, 'usuario ' + toString(n.id)) AS rotulo
+    """)
+    arestas = cypher("MATCH (a)-[r]->(b) RETURN id(a) AS a, id(b) AS b")
+
+    grau = {}
+    for e in arestas:
+        grau[e["a"]] = grau.get(e["a"], 0) + 1
+        grau[e["b"]] = grau.get(e["b"], 0) + 1
+
+    ORDEM = ["Usuario", "Musica", "Album", "Artista", "Genero"]
+    por_tipo = {t: [n for n in nos if n["tipo"] == t] for t in ORDEM}
+
+    LARG, ALT = 2900, 2080
+    cx, cy = LARG / 2, 1040
+    raio_anel = 690
+    ancoras = {}
+    for i, t in enumerate(ORDEM):
+        ang = math.radians(90 - i * 72)
+        ancoras[t] = (cx + raio_anel * math.cos(ang), cy - raio_anel * math.sin(ang))
+
+    pos = {}
+    for t in ORDEM:
+        itens = sorted(por_tipo[t], key=lambda n: -grau.get(n["id"], 0))
+        ax, ay = ancoras[t]
+
+        if t == "Genero":
+            colunas, linhas = 2, math.ceil(len(itens) / 2)
+            for i, no in enumerate(itens):
+                col, lin = divmod(i, linhas)
+                pos[no["id"]] = (ax - 130 + col * 330, ay - (linhas - 1) * 20 + lin * 40)
+        elif t == "Usuario":
+            for i, no in enumerate(itens):
+                pos[no["id"]] = (ax, ay - (len(itens) - 1) * 26 + i * 52)
+        else:
+            raio_max = 330
+            passo = raio_max / math.sqrt(max(len(itens), 1))
+            for i, no in enumerate(itens):
+                r = passo * math.sqrt(i)
+                a = i * math.radians(137.5)
+                pos[no["id"]] = (ax + r * math.cos(a), ay + r * math.sin(a))
+
+    partes = [svg_inicio(
+        LARG, ALT,
+        f"Grafo completo — {len(nos)} nós, {len(arestas)} arestas, 5 labels"
+    )]
+
+    for e in arestas:
+        x1, y1 = pos[e["a"]]
+        x2, y2 = pos[e["b"]]
+        partes.append(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" '
+                      f'stroke="#9CA3AF" stroke-width="1.4" opacity="0.15"/>')
+
+    # cabeçalhos dos clusters
+    desloc = {"Usuario": 175, "Genero": 300, "Musica": 370, "Album": 370, "Artista": 370}
+    for t in ORDEM:
+        x, y = ancoras[t]
+        cor = PALETA[t][0]
+        partes.append(f'<text x="{x:.0f}" y="{y - desloc[t]:.0f}" text-anchor="middle" '
+                      f'font-size="26" font-weight="700" fill="{cor}" letter-spacing="2">'
+                      f'{t.upper()}</text>')
+        partes.append(f'<text x="{x:.0f}" y="{y - desloc[t] + 28:.0f}" text-anchor="middle" '
+                      f'font-size="17" fill="{SUAVE}">{len(por_tipo[t])} nós</text>')
+
+    for no in nos:
+        x, y = pos[no["id"]]
+        tipo = no["tipo"]
+        borda, fundo = PALETA[tipo]
+        g = grau.get(no["id"], 0)
+        r = 6 + min(g, 14) * 1.1
+        partes.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{fundo}" '
+                      f'stroke="{borda}" stroke-width="2.4"/>')
+
+        if tipo in ("Usuario", "Genero"):
+            rotulo = no["rotulo"]
+            if len(rotulo) > 24:
+                rotulo = rotulo[:23] + "…"
+            partes.append(f'<text x="{x + r + 9:.0f}" y="{y + 5:.0f}" font-size="15" '
+                          f'fill="{TEXTO}">{escape(rotulo)}</text>')
+
+    lx = 240
+    for t in ORDEM:
+        borda, fundo = PALETA[t]
+        partes.append(f'<circle cx="{lx}" cy="{ALT - 46}" r="10" fill="{fundo}" '
+                      f'stroke="{borda}" stroke-width="2.4"/>')
+        partes.append(f'<text x="{lx + 18}" y="{ALT - 41}" font-size="17" fill="{SUAVE}">'
+                      f'{t} ({len(por_tipo[t])})</text>')
+        lx += 290
+
+    partes.append(f'<text x="{LARG / 2}" y="{ALT - 96}" text-anchor="middle" font-size="15" '
+                  f'fill="{SUAVE}">Tamanho do nó = grau (número de conexões). '
+                  f'As bordas são as 346 relações do grafo.</text>')
+    partes.append("</svg>")
+    return "\n".join(partes)
+
+
 if __name__ == "__main__":
     os.makedirs(SAIDA, exist_ok=True)
     for nome, conteudo in (
         ("schema.svg", figura_schema()),
         ("subgrafo_usuario1.svg", figura_subgrafo(1)),
+        ("grafo_completo.svg", figura_grafo_completo()),
     ):
         caminho = os.path.join(SAIDA, nome)
         with open(caminho, "w", encoding="utf-8") as fh:

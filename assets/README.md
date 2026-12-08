@@ -6,6 +6,7 @@ As figuras são **geradas a partir do banco**, não capturadas na mão.
 |---|---|---|
 | `schema.svg` / `schema.png` | modelo do grafo (nós, arestas, chaves) | `scripts/export_figures.py` |
 | `subgrafo_usuario1.svg` / `.png` | resultado real da Q4 para o usuário 1 | `scripts/export_figures.py` |
+| `grafo_completo.svg` / `.png` | os 253 nós, em clusters por label | `scripts/export_figures.py` |
 
 ```bash
 python3 scripts/export_figures.py
