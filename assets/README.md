@@ -1,11 +1,17 @@
 # assets
 
-Prints para o README. Sugestão de capturas:
+As figuras são **geradas a partir do banco**, não capturadas na mão.
 
-| Arquivo | O que capturar | Como gerar |
+| Arquivo | Conteúdo | Gerado por |
 |---|---|---|
-| `schema.png` | diagrama do modelo | `CALL db.schema.visualization();` no Neo4j Browser |
-| `query_recomendacao.png` | grafo da recomendação | rodar a Q4 (`MATCH p = ... RETURN p LIMIT 40`) e exportar a visualização |
-| `query_resultado.png` | tabela da Q1 | rodar a Q1 e capturar o painel de tabela |
+| `schema.svg` / `schema.png` | modelo do grafo (nós, arestas, chaves) | `scripts/export_figures.py` |
+| `subgrafo_usuario1.svg` / `.png` | resultado real da Q4 para o usuário 1 | `scripts/export_figures.py` |
 
-No Neo4j Browser, o botão de câmera no canto da visualização exporta PNG direto.
+```bash
+python3 scripts/export_figures.py
+rsvg-convert -o assets/schema.png assets/schema.svg
+rsvg-convert -o assets/subgrafo_usuario1.png assets/subgrafo_usuario1.svg
+```
+
+Se quiser o print clássico do Neo4j Browser (útil para a entrega na DIO), rode
+`CALL db.schema.visualization();` em <http://localhost:7474> e use o botão de câmera.

@@ -125,8 +125,11 @@ neo4j-metal-music-recommender/
 │   ├── 02_recommendation_queries.cypher
 │   └── 03_quality_checks.cypher
 ├── scripts/
-│   └── load.sh               # roda os 3 scripts em sequência
-└── assets/                   # prints do Browser / diagramas
+│   ├── load.sh               # roda os 3 scripts em sequência
+│   └── export_figures.py     # gera as imagens a partir do banco
+└── assets/
+    ├── schema.png            # modelo do grafo
+    └── subgrafo_usuario1.png # resultado real da Q4
 ```
 
 ---
@@ -162,6 +165,18 @@ CALL db.schema.visualization();
 
 O arquivo `02_recommendation_queries.cypher` funciona em qualquer instância que já tenha o
 dataset carregado. Cada query é independente e comentada.
+
+### Regenerar as figuras
+
+As imagens de `assets/` saem direto do banco, sem print de tela:
+
+```bash
+python3 scripts/export_figures.py                 # escreve os .svg
+rsvg-convert -o assets/subgrafo_usuario1.png assets/subgrafo_usuario1.svg
+rsvg-convert -o assets/schema.png assets/schema.svg
+```
+
+O script só usa a biblioteca padrão do Python (`urllib`) — não precisa instalar nada.
 
 ---
 
@@ -272,7 +287,11 @@ MATCH p = (u:Usuario {id: 1})-[:OUVIU]->(m:Musica)<-[:CONTEM]-(al:Album)
 RETURN p LIMIT 40;
 ```
 
-Rode no Neo4j Browser e use o botão de exportar imagem para salvar em `assets/`.
+![Subgrafo do usuário 1 — 14 músicas, 14 álbuns, 13 artistas e 10 gêneros](assets/subgrafo_usuario1.png)
+
+A imagem acima **não é mockup**: é o resultado real dessa consulta, extraído do banco e
+renderizado por `scripts/export_figures.py`. Cada coluna é um salto da travessia, e as
+linhas mostram por quais caminhos o grafo chegou em cada gênero.
 
 ---
 
